@@ -1,43 +1,85 @@
 #![forbid(unsafe_code)]
 //! SigmaOS KeePass integration: password database lifecycle management.
-use thiserror::Error;
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
 
 #[derive(Debug, Error)]
 pub enum KeepassError {
-    #[error("database not found: {0}")] DatabaseNotFound(String),
-    #[error("entry not found: {0}")] EntryNotFound(String),
-    #[error("database locked")] DatabaseLocked,
+    #[error("database not found: {0}")]
+    DatabaseNotFound(String),
+    #[error("entry not found: {0}")]
+    EntryNotFound(String),
+    #[error("database locked")]
+    DatabaseLocked,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct PasswordEntry { pub uuid: String, pub title: String, pub username: String, pub url: Option<String> }
+pub struct PasswordEntry {
+    pub uuid: String,
+    pub title: String,
+    pub username: String,
+    pub url: Option<String>,
+}
 impl PasswordEntry {
     pub fn new(uuid: &str, title: &str, username: &str) -> Self {
-        Self { uuid: uuid.into(), title: title.into(), username: username.into(), url: None }
+        Self {
+            uuid: uuid.into(),
+            title: title.into(),
+            username: username.into(),
+            url: None,
+        }
     }
-    pub fn with_url(mut self, url: &str) -> Self { self.url = Some(url.into()); self }
+    pub fn with_url(mut self, url: &str) -> Self {
+        self.url = Some(url.into());
+        self
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-pub enum DbState { Locked, Unlocked }
+pub enum DbState {
+    Locked,
+    Unlocked,
+}
 
 pub struct KeepassDatabase {
-    pub path: String, pub state: DbState, entries: Vec<PasswordEntry>,
+    pub path: String,
+    pub state: DbState,
+    entries: Vec<PasswordEntry>,
 }
 impl KeepassDatabase {
-    pub fn new(path: &str) -> Self { Self { path: path.into(), state: DbState::Locked, entries: vec![] } }
-    pub fn unlock(&mut self) { self.state = DbState::Unlocked; }
-    pub fn lock(&mut self) { self.state = DbState::Locked; self.entries.clear(); }
+    pub fn new(path: &str) -> Self {
+        Self {
+            path: path.into(),
+            state: DbState::Locked,
+            entries: vec![],
+        }
+    }
+    pub fn unlock(&mut self) {
+        self.state = DbState::Unlocked;
+    }
+    pub fn lock(&mut self) {
+        self.state = DbState::Locked;
+        self.entries.clear();
+    }
     pub fn add_entry(&mut self, e: PasswordEntry) -> Result<(), KeepassError> {
-        if self.state == DbState::Locked { return Err(KeepassError::DatabaseLocked); }
-        self.entries.push(e); Ok(())
+        if self.state == DbState::Locked {
+            return Err(KeepassError::DatabaseLocked);
+        }
+        self.entries.push(e);
+        Ok(())
     }
     pub fn get_entry(&self, uuid: &str) -> Result<&PasswordEntry, KeepassError> {
-        if self.state == DbState::Locked { return Err(KeepassError::DatabaseLocked); }
-        self.entries.iter().find(|e| e.uuid == uuid).ok_or_else(|| KeepassError::EntryNotFound(uuid.into()))
+        if self.state == DbState::Locked {
+            return Err(KeepassError::DatabaseLocked);
+        }
+        self.entries
+            .iter()
+            .find(|e| e.uuid == uuid)
+            .ok_or_else(|| KeepassError::EntryNotFound(uuid.into()))
     }
-    pub fn entry_count(&self) -> usize { self.entries.len() }
+    pub fn entry_count(&self) -> usize {
+        self.entries.len()
+    }
 }
 
 #[cfg(test)]
@@ -69,7 +111,8 @@ mod tests {
         // Arrange
         let mut db = KeepassDatabase::new("/home/user/work.kdbx");
         db.unlock();
-        db.add_entry(PasswordEntry::new("u1", "Work", "admin")).unwrap();
+        db.add_entry(PasswordEntry::new("u1", "Work", "admin"))
+            .unwrap();
         // Act
         db.lock();
         // Assert
@@ -89,7 +132,8 @@ mod tests {
         // Arrange
         let mut db = KeepassDatabase::new("/tmp/test.kdbx");
         db.unlock();
-        db.add_entry(PasswordEntry::new("u9", "Site", "user")).unwrap();
+        db.add_entry(PasswordEntry::new("u9", "Site", "user"))
+            .unwrap();
         // Act
         db.lock();
         db.unlock();
@@ -104,7 +148,10 @@ mod tests {
         let mut db = KeepassDatabase::new("/tmp/t.kdbx");
         db.unlock();
         // Act / Assert
-        assert!(matches!(db.get_entry("missing"), Err(KeepassError::EntryNotFound(_))));
+        assert!(matches!(
+            db.get_entry("missing"),
+            Err(KeepassError::EntryNotFound(_))
+        ));
     }
 
     #[test]
@@ -112,7 +159,10 @@ mod tests {
         // Arrange
         let db = KeepassDatabase::new("/tmp/t.kdbx");
         // Act / Assert
-        assert!(matches!(db.get_entry("u"), Err(KeepassError::DatabaseLocked)));
+        assert!(matches!(
+            db.get_entry("u"),
+            Err(KeepassError::DatabaseLocked)
+        ));
     }
 
     #[test]
@@ -132,5 +182,4 @@ mod tests {
         assert_eq!(DbState::Unlocked, DbState::Unlocked);
         assert_ne!(DbState::Locked, DbState::Unlocked);
     }
-
 }
