@@ -83,4 +83,54 @@ mod tests {
         // Act + Assert
         assert_eq!(e.url.as_deref(), Some("https://google.com"));
     }
+
+    #[test]
+    fn test_relock_clears_entries_permanently_aaa() {
+        // Arrange
+        let mut db = KeepassDatabase::new("/tmp/test.kdbx");
+        db.unlock();
+        db.add_entry(PasswordEntry::new("u9", "Site", "user")).unwrap();
+        // Act
+        db.lock();
+        db.unlock();
+        // Assert
+        assert_eq!(db.state, DbState::Unlocked);
+        assert_eq!(db.entry_count(), 0);
+    }
+
+    #[test]
+    fn test_get_entry_not_found_aaa() {
+        // Arrange
+        let mut db = KeepassDatabase::new("/tmp/t.kdbx");
+        db.unlock();
+        // Act / Assert
+        assert!(matches!(db.get_entry("missing"), Err(KeepassError::EntryNotFound(_))));
+    }
+
+    #[test]
+    fn test_get_entry_while_locked_aaa() {
+        // Arrange
+        let db = KeepassDatabase::new("/tmp/t.kdbx");
+        // Act / Assert
+        assert!(matches!(db.get_entry("u"), Err(KeepassError::DatabaseLocked)));
+    }
+
+    #[test]
+    fn test_entry_without_url_aaa() {
+        // Arrange / Act
+        let e = PasswordEntry::new("u3", "Title", "user");
+        // Assert
+        assert!(e.url.is_none());
+        assert_eq!(e.username, "user");
+        assert_eq!(e.title, "Title");
+    }
+
+    #[test]
+    fn test_db_state_values_aaa() {
+        // Arrange / Assert
+        assert_eq!(DbState::Locked, DbState::Locked);
+        assert_eq!(DbState::Unlocked, DbState::Unlocked);
+        assert_ne!(DbState::Locked, DbState::Unlocked);
+    }
+
 }
