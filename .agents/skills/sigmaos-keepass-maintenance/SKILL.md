@@ -1,6 +1,6 @@
 ---
 name: sigmaos-keepass-maintenance
-description: Maintain SigmaOS-keepass (system): KeePass password database management for SigmaOS
+description: "Maintain SigmaOS-keepass (system): KeePass password database management for SigmaOS"
 ---
 
 # SigmaOS-keepass Maintenance & Parity Skill
