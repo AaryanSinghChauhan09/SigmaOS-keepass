@@ -6,7 +6,7 @@ KeePass password database management for SigmaOS
 
 SigmaOS-keepass is a SigmaOS component. **Category:** tools
 
-**Provides:** (none declared)
+**Provides:** `sigmaos-keepass`
 
 **Depends on:** (none)
 
