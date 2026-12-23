@@ -9,4 +9,4 @@ provides = ["sigmaos-keepass"]
 depends_on = []
 
 [maturity]
-status = "implemented"
+status = "Implemented"
