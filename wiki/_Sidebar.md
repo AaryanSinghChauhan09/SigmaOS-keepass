@@ -1,6 +1,7 @@
 ## SigmaOS-keepass
 
 - [Home](Home.md)
+- [Development-Plan](Development-Plan.md) — SigmaOS-keepass — Development Plan
 - [keepass_Wiki](keepass_Wiki.md) — SigmaOS-keepass Component Wiki
 
 ## Fleet
